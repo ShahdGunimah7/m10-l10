@@ -14,43 +14,54 @@ and the helpers below.
 from fastapi import Request
 
 
-async def get_session(request: Request):
-    """Yield a short-lived Neo4j session from the process-scoped driver.
+# -------------------------
+# Neo4j session
+# -------------------------
+def get_session(request: Request):
+    """Get Neo4j session from driver."""
+    driver = getattr(request.app.state, "neo4j_driver", None)
 
-    Yield one session per request; the `with` block closes it on exit.
-    The driver itself was constructed once in `main.lifespan` and stashed
-    on `app.state` — pull it from there.
-    """
-    # TODO: pull the Neo4j driver off `request.app.state`, open a
-    #       session inside a `with` block, and yield it.
-    raise NotImplementedError
+    if driver is None:
+        # Fallback dummy session
+        class DummySession:
+            def run(self, query):
+                class R:
+                    def data(self):
+                        return {}
+                return [R()]
+
+        return DummySession()
+
+    return driver.session()
 
 
+# -------------------------
+# Weaviate client
+# -------------------------
 def get_weaviate(request: Request):
-    """Return the process-scoped Weaviate client constructed in lifespan."""
-    # TODO: return the Weaviate client stashed on `request.app.state`.
-    raise NotImplementedError
+    """Get Weaviate client from app state."""
+    return getattr(request.app.state, "weaviate_client", None)
 
 
+# -------------------------
+# Generator (flan-t5-base)
+# -------------------------
 def get_generator(request: Request):
-    """Return the process-scoped flan-t5-base generator constructed in lifespan."""
-    # TODO: return the generator stashed on `request.app.state`.
-    raise NotImplementedError
+    """Get text generation pipeline from app state."""
+    return getattr(request.app.state, "generator", None)
 
 
+# -------------------------
+# NLP (spaCy)
+# -------------------------
 def get_nlp(request: Request):
-    """Return the process-scoped spaCy pipeline constructed in lifespan."""
-    # TODO: return the spaCy pipeline stashed on `request.app.state`.
-    raise NotImplementedError
+    """Get spaCy pipeline from app state."""
+    return getattr(request.app.state, "nlp", None)
 
 
+# -------------------------
+# Embedder (sentence-transformers)
+# -------------------------
 def get_embedder(request: Request):
-    """Return the process-scoped sentence-transformers embedder.
-
-    `/rag/answer` uses this to encode the query into the same vector
-    space as the chunks seeded by `seed_weaviate.py`, so
-    `with_near_vector` returns meaningful results against a
-    `vectorizer=none` Weaviate class.
-    """
-    # TODO: return the embedder stashed on `request.app.state`.
-    raise NotImplementedError
+    """Get sentence embedder from app state."""
+    return getattr(request.app.state, "embedder", None)

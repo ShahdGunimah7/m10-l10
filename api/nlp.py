@@ -8,15 +8,16 @@ from .models import Entity
 
 
 def extract_entities(text: str, nlp) -> list[Entity]:
-    """Run spaCy NER on `text` and return entities ordered by `start`.
+    doc = nlp(text)
 
-    Inputs:
-        text — input string.
-        nlp — loaded spaCy pipeline (passed in; do not load here).
-    Returns:
-        list[Entity] ordered by `start` ascending (the Evaluation
-        Methodology requires monotonic non-decreasing `start`).
-    """
-    # TODO: call `doc = nlp(text)`, build Entity instances from
-    #       `doc.ents`, and sort the result by `start` before returning.
-    raise NotImplementedError
+    entities = [
+        Entity(
+            text=ent.text,
+            label=ent.label_,
+            start=ent.start_char,
+            end=ent.end_char
+        )
+        for ent in doc.ents
+    ]
+
+    return sorted(entities, key=lambda x: x.start)
